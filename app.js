@@ -1,8 +1,8 @@
 // AI 辦公樓看板：前端只讀取加密資料檔，於瀏覽器端以通關密語解密。
 // 性別（Louis 2026-11-15 指定）：只有 CTO 與 Louis 為男性，其餘助理（PA、CoS、CLO、CPO、FP&A、IA、Admin、Kobe、Fly）皆為女性。
 // Louis 不再以站立人物呈現，改為中央「主位」太極核心，顯示最後來訊時間。
-// 組織、職稱與線條依《AI 團隊架構協議 2.6.4 定稿》（版本代碼 261122223000）。
-const PROTOCOL = '2.6.4 定稿 261122223000';
+// 組織、職稱與線條依《AI 團隊架構協議 2.6.6 定稿》（版本代碼 261130033000，取代 2.6.5（261129154500））。
+const PROTOCOL = '2.6.6 定稿 261130033000';
 const FLOORS = [
   { id: 'louis', g: 'm', name: 'Louis（總經理）', color: 0xb8995a },
   { id: 'pa', g: 'f',  name: 'Sr. PA Ai（私人線主要 Bot）', color: 0x5f9e8a },
@@ -798,7 +798,7 @@ async function initBuilding() {
         }
         // CoS ↔ PA 平行（跨走道，畫在次走道上以免被桌子擋住）
         org([[-(DX - 1.2), RZ[0]], [DX - 1.2, RZ[0]]], DSH, true, false); tag('平行', 0, RZ[0] - 0.42, '#c25a00');
-        // 協議 2.6.4：IA 報告由 PA 審核（外側虛線幹線，箭頭指向 PA：IA 稽核後交 PA 核實）；IA 不是 PA 的下級
+        // 協議 2.6.6：IA 報告由 PA 審核（外側虛線幹線，箭頭指向 PA：IA 稽核後交 PA 核實）；IA 不是 PA 的下級
         org([[-BK, RZ[4]], [-TR2, RZ[4]], [-TR2, RZ[0] - 0.5], [-BK, RZ[0] - 0.5]], DSH, true, true);
         // 特殊小組（Admin、Kobe、Fly）金融性產出 → IA 稽核
         org([[-(BK + 0.15), RZ[1] + 0.35], [-(BK + 0.15), RZ[4] - 0.4]], DSH, true, true);
@@ -1838,7 +1838,7 @@ async function initBuilding() {
       };
     }
 
-    // 地面組織線（協議 2.6.4）：金線＝直屬、派工；朱紅虛線＝平行、稽核、確認
+    // 地面組織線（協議 2.6.6）：金線＝直屬、派工；朱紅虛線＝平行、稽核、確認
     const lineMat = new THREE.LineBasicMaterial({ color: IS_B ? 0x1f6fbf : GOLD, transparent: true, opacity: 0.85 });
     const dashMat = new THREE.LineDashedMaterial({ color: IS_B ? 0xff9a3c : CINNABAR, dashSize: 0.22, gapSize: 0.16, transparent: true, opacity: 0.95 });
     const link = (a, b, mat) => {
