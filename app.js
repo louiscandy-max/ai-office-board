@@ -106,7 +106,10 @@ function parseMeetings(raw) {
   const out = [];
   for (const m of raw) {
     if (!m || !has(m.id) || !has(m.title)) continue;
-    const pod = 'left'; // 右側會議艙已改為大型看板會議室，所有會議集中在左艙
+    // 依資料指定艙別：left＝私人線、right＝公司線；未指定或空白預設右艙。不得再強制全部進左艙。
+    let pod = m.pod;
+    if (pod == null || pod === '') pod = 'right';
+    else if (pod !== 'left' && pod !== 'right') continue;
     const members = [];
     const seen = new Set();
     for (const id of Array.isArray(m.members) ? m.members : []) {
@@ -1363,26 +1366,32 @@ async function initBuilding() {
     // 座位世界座標（椅子處）
     const seatWorld = (d) => { const a = d.yaw; const lx = 0, lz = -0.42 * DS; return { x: d.pos.x + lx * Math.cos(a) + lz * Math.sin(a), z: d.pos.z - lx * Math.sin(a) + lz * Math.cos(a) }; };
 
-    // ---------- 四隅：圓桌會議（左後）、書房（右後）、茶席（左前）、太極場（右前） ----------
-    const MEET = IS_B ? B.ROOMS.left : { x: -8.6, z: -6.4 };
+    // ---------- 四隅：私人線會議室（左後）、公司線會議室（右後）、茶席（左前）、太極場（右前） ----------
+    const MEET_L = IS_B ? B.ROOMS.left : { x: -8.6, z: -6.4 };
+    const MEET_R = IS_B ? B.ROOMS.right : { x: 8.6, z: -6.4 };
     if (!IS_B) {
-      const g = new THREE.Group(); g.position.set(MEET.x, 0, MEET.z); scene.add(g);
-      const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), M(0xcfc6b4, { roughness: 0.95 })); flat(rug, 0.012); g.add(rug);
-      cyl(0.85, 0.85, 0.07, M(0x2b2825, { roughness: 0.4 }), 0, 0.74, 0, g, 40);
-      cyl(0.1, 0.18, 0.7, M(0x2b2825), 0, 0.36, 0, g, 12);
-      const yy = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32), new THREE.MeshStandardMaterial({ map: coreTop.material.map, roughness: 0.4 })); flat(yy, 0.78); g.add(yy);
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cyl(0.2, 0.2, 0.08, M(0x6b6255), Math.sin(a) * 1.2, 0.46, Math.cos(a) * 1.2, g, 16); cyl(0.04, 0.05, 0.42, M(0x3a3632), Math.sin(a) * 1.2, 0.21, Math.cos(a) * 1.2, g, 8); }
+      const addRoundMeet = (origin) => {
+        const g = new THREE.Group(); g.position.set(origin.x, 0, origin.z); scene.add(g);
+        const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), M(0xcfc6b4, { roughness: 0.95 })); flat(rug, 0.012); g.add(rug);
+        cyl(0.85, 0.85, 0.07, M(0x2b2825, { roughness: 0.4 }), 0, 0.74, 0, g, 40);
+        cyl(0.1, 0.18, 0.7, M(0x2b2825), 0, 0.36, 0, g, 12);
+        const yy = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32), new THREE.MeshStandardMaterial({ map: coreTop.material.map, roughness: 0.4 })); flat(yy, 0.78); g.add(yy);
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cyl(0.2, 0.2, 0.08, M(0x6b6255), Math.sin(a) * 1.2, 0.46, Math.cos(a) * 1.2, g, 16); cyl(0.04, 0.05, 0.42, M(0x3a3632), Math.sin(a) * 1.2, 0.21, Math.cos(a) * 1.2, g, 8); }
+      };
+      addRoundMeet(MEET_L);
+      addRoundMeet(MEET_R);
     }
-    const MEET_SEATS = Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3 + Math.PI / 6; return { type: 'meet', x: MEET.x + Math.sin(a) * 1.2, z: MEET.z + Math.cos(a) * 1.2, yaw: a + Math.PI }; });
+    const roundMeetSeats = (origin) => Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3 + Math.PI / 6; return { type: 'meet', x: origin.x + Math.sin(a) * 1.2, z: origin.z + Math.cos(a) * 1.2, yaw: a + Math.PI }; });
+    const A_MEET_SEATS = { left: roundMeetSeats(MEET_L), right: roundMeetSeats(MEET_R) };
     const meetCv = document.createElement('canvas'); meetCv.width = 560; meetCv.height = 220;
     const meetTex = canvasTex(meetCv);
     const meetSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: meetTex, depthTest: false, transparent: true }));
-    meetSpr.scale.set(2.3, 0.9, 1); meetSpr.position.set(MEET.x, IS_B ? 2.75 : 2.3, MEET.z); meetSpr.renderOrder = 9; scene.add(meetSpr);
-    // 模板 B：右側公司側會議室另有一塊名牌（左艙／右艙依資料的 pod）
+    meetSpr.scale.set(2.3, 0.9, 1); meetSpr.position.set(MEET_L.x, IS_B ? 2.75 : 2.3, MEET_L.z); meetSpr.renderOrder = 9; scene.add(meetSpr);
+    // 兩模板都有右艙名牌：左＝私人線會議室、右＝公司線會議室，依資料的 pod 分艙（未指定預設右艙）
     const meetCv2 = document.createElement('canvas'); meetCv2.width = 560; meetCv2.height = 220;
     const meetTex2 = canvasTex(meetCv2);
-    const meetSpr2 = IS_B ? new THREE.Sprite(new THREE.SpriteMaterial({ map: meetTex2, depthTest: false, transparent: true })) : null;
-    if (meetSpr2) { meetSpr2.scale.set(2.3, 0.9, 1); meetSpr2.position.set(B.ROOMS.right.x, 2.75, B.ROOMS.right.z); meetSpr2.renderOrder = 9; scene.add(meetSpr2); }
+    const meetSpr2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: meetTex2, depthTest: false, transparent: true }));
+    meetSpr2.scale.set(2.3, 0.9, 1); meetSpr2.position.set(MEET_R.x, IS_B ? 2.75 : 2.3, MEET_R.z); meetSpr2.renderOrder = 9; scene.add(meetSpr2);
     const signs = [];
     function cornerSign(text, x, z, y = 1.7) {
       const cv = document.createElement('canvas'); cv.width = 420; cv.height = 140;
@@ -1396,23 +1405,6 @@ async function initBuilding() {
     let SLOTS;
     if (IS_B) SLOTS = B.corners(cornerSign);
     else {
-    // 書房
-    const READ = { x: 8.6, z: -6.4 };
-    {
-      const g = new THREE.Group(); g.position.set(READ.x, 0, READ.z); scene.add(g);
-      const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), M(0xcfc6b4, { roughness: 0.95 })); flat(rug, 0.012); g.add(rug);
-      const sg = new THREE.Group(); sg.position.set(0.2, 0, -1.35); g.add(sg);
-      const wood = M(0x5a4636);
-      for (const y of [0.05, 0.6, 1.15, 1.7]) box(2.2, 0.05, 0.36, wood, 0, y, 0, sg);
-      for (const x of [-1.1, 0, 1.1]) box(0.05, 1.72, 0.36, wood, x, 0.86, 0, sg);
-      const bookCols = [0x7a2e26, 0x2e3a4a, 0xb8995a, 0x3a5a4a, 0xe9e3d6, 0x2b2825];
-      for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) box(0.09, 0.32 + ((i * 7 + r) % 4) * 0.03, 0.24, M(bookCols[(i + r) % 6]), -1.0 + i * 0.12 + (i > 4 ? 0.2 : 0), 0.25 + r * 0.55 + ((i * 7 + r) % 4) * 0.015, 0, sg);
-      for (const [x, z, r] of [[-0.85, 0.2, 0.5], [0.95, 0.3, -0.5]]) {
-        const ch = new THREE.Group(); ch.position.set(x, 0, z); ch.rotation.y = r; g.add(ch);
-        box(0.62, 0.36, 0.6, M(0x8a7a66, { roughness: 0.9 }), 0, 0.2, 0, ch); box(0.62, 0.42, 0.12, M(0x8a7a66), 0, 0.55, -0.26, ch);
-      }
-    }
-    const READ_SEATS = [{ type: 'read', x: READ.x - 0.85, z: READ.z + 0.25, yaw: 0.5 }, { type: 'read', x: READ.x + 0.95, z: READ.z + 0.35, yaw: -0.5 }];
     // 茶席
     const TEA = { x: -8.6, z: 6.4 };
     {
@@ -1438,18 +1430,16 @@ async function initBuilding() {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), new THREE.MeshStandardMaterial({ map: canvasTex(cv), roughness: 0.95 })); flat(m, 0.015); m.position.set(TAI.x, 0.015, TAI.z); scene.add(m);
     }
     const TAI_SEATS = [{ type: 'taichi', x: TAI.x - 0.95, z: TAI.z - 0.45, yaw: 0 }, { type: 'taichi', x: TAI.x + 0.95, z: TAI.z - 0.45, yaw: 0 }, { type: 'taichi', x: TAI.x, z: TAI.z + 0.75, yaw: 0 }];
-    cornerSign('圓桌會議', MEET.x, MEET.z - 1.6, 1.25); cornerSign('書房', READ.x - 1.4, READ.z + 1.45, 1.1); cornerSign('茶席', TEA.x, TEA.z + 1.6, 0.95); cornerSign('太極場', TAI.x, TAI.z + 1.6, 0.95);
+    cornerSign('私人線會議室', MEET_L.x, MEET_L.z - 1.6, 1.25); cornerSign('公司線會議室', MEET_R.x, MEET_R.z - 1.6, 1.25); cornerSign('茶席', TEA.x, TEA.z + 1.6, 0.95); cornerSign('太極場', TAI.x, TAI.z + 1.6, 0.95);
     addBamboo(-10.6, 1.0, 5, 2.8); addBamboo(10.6, 1.0, 5, 2.8); addBamboo(-10.6, -2.6, 4, 2.6); addBamboo(10.6, -2.6, 4, 2.6);
     for (const [x, z] of [[-4.2, 9.2], [4.2, 9.2], [-10.4, 4.0], [10.4, 4.0]]) addLantern(x, z);
     // 休息／活動位置
     SLOTS = [
       { id: 'walk-in-a', type: 'walk', label: '散步', r: 3.35, sp: 0.22, off: 0 },
       { id: 'tea-1', ...TEA_SEATS[0], label: '品茶' },
-      { id: 'read-1', ...READ_SEATS[0], label: '看書' },
       { id: 'tai-1', ...TAI_SEATS[0], label: '打太極' },
       { id: 'walk-out-a', type: 'walk', label: '散步', r: 8.35, sp: -0.1, off: 0 },
       { id: 'tea-2', ...TEA_SEATS[1], label: '品茶' },
-      { id: 'read-2', ...READ_SEATS[1], label: '看書' },
       { id: 'tai-2', ...TAI_SEATS[1], label: '打太極' },
       { id: 'walk-in-b', type: 'walk', label: '散步', r: 3.35, sp: 0.22, off: Math.PI },
       { id: 'tea-3', ...TEA_SEATS[2], label: '品茶' },
@@ -1683,7 +1673,6 @@ async function initBuilding() {
         { id: 'lounge', name: '休息區', test: (s) => /^lounge/.test(s.id), c: { x: 10.4, z: 12.2 }, host: { x: 8.9, z: 12.7 }, act: ['coffee', 'chat'] },
       ] : [
         { id: 'tea', name: '茶席', test: (s) => s.type === 'tea', c: { x: -8.6, z: 6.4 }, host: { x: -8.6, z: 7.45 }, act: ['tea', 'meal'] },
-        { id: 'read', name: '書房', test: (s) => s.type === 'read', c: { x: 8.6, z: -6.2 }, host: { x: 8.6, z: -5.15 }, act: ['chat'] },
         { id: 'tai', name: '太極場', test: (s) => s.type === 'taichi', c: { x: 8.6, z: 6.2 }, host: { x: 8.6, z: 6.25 }, act: ['chat'] },
       ];
       for (const sp of SPOTS) Object.assign(sp, { seq: null, li: 0, t: 0, gap: 1.5 + Math.random() * 3, k: Math.floor(Math.random() * 7), bub: talkBubble(), hostCool: -99, members: [] });
@@ -1942,10 +1931,11 @@ async function initBuilding() {
       const s = narrow ? 1.4 : 1.15; coreSpr.scale.set(2.7 * s, 1.1 * s, 1); meetSpr.scale.set(2.3 * s, 0.9 * s, 1); if (meetSpr2) meetSpr2.scale.set(2.3 * s, 0.9 * s, 1);
     }
     function drawMeet() {
-      if (!IS_B) { drawMeetCard(meetCv, meetTex, meetings, PAL.meetFree); return; }
       const isLeft = (m) => m.pod === 'left';
-      drawMeetCard(meetCv, meetTex, meetings.filter(isLeft), `${B.ROOMS.left.name}・空閒`);
-      drawMeetCard(meetCv2, meetTex2, meetings.filter((m) => !isLeft(m)), `${B.ROOMS.right.name}・空閒`);
+      const leftName = IS_B ? B.ROOMS.left.name : '私人線會議室';
+      const rightName = IS_B ? B.ROOMS.right.name : '公司線會議室';
+      drawMeetCard(meetCv, meetTex, meetings.filter(isLeft), `${leftName}・空閒`);
+      drawMeetCard(meetCv2, meetTex2, meetings.filter((m) => !isLeft(m)), `${rightName}・空閒`);
     }
     function drawMeetCard(cv, tex, list, freeText) {
       const c = cv.getContext('2d'), W = 560, H = 220;
@@ -2064,13 +2054,14 @@ async function initBuilding() {
       return map;
     }
     function assignMeetSeats() {
-      const map = {}; let n = 0;
-      if (IS_B) {
-        const cnt = { left: 0, right: 0 };
-        for (const m of meetings) { const pod = m.pod === 'left' ? 'left' : 'right', seats = B.MEET_SEATS[pod]; for (const id of m.members) { if (map[id] || id === 'louis') continue; map[id] = seats[cnt[pod]++ % seats.length]; } }
-        return map;
+      const map = {};
+      const cnt = { left: 0, right: 0 };
+      const seatsOf = IS_B ? B.MEET_SEATS : A_MEET_SEATS;
+      for (const m of meetings) {
+        const pod = m.pod === 'left' ? 'left' : 'right';
+        const seats = seatsOf[pod];
+        for (const id of m.members) { if (map[id] || id === 'louis') continue; map[id] = seats[cnt[pod]++ % seats.length]; }
       }
-      for (const m of meetings) for (const id of m.members) { if (map[id] || id === 'louis') continue; map[id] = MEET_SEATS[n % MEET_SEATS.length]; n++; }
       return map;
     }
     let selected = null, narrow = false;
