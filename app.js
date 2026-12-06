@@ -513,7 +513,7 @@ for (const [btnId, t] of [['#theme-a', 'A'], ['#theme-b', 'B']]) {
 }
 if (IS_B) {
   const lg = $('.legend');
-  if (lg) lg.innerHTML = '藍天綠地 AI 科技開放式辦公：<b>中央走道</b> 直通後牆嵌入式全員看板，盡頭是 <b>總經理指揮台</b>（Louis 最後來訊時間，一小時內有來訊即發光）<br><b>走道左側</b> 私人線：PA、特殊小組（Admin、Kobe、Fly）、IA｜<b>走道右側</b> 公司線：CoS、CTO、CPO、CLO、FP&amp;A（兩側工位朝向後牆全員即時看板）<br>兩側玻璃會議室（左＝私人線、右＝公司線）・機房・專注艙・咖啡吧・休息區<br><b>可愛版 Louis</b> 會主動找休息中的成員打招呼；休息中的成員也會在咖啡吧、休息區一起喝咖啡聊 AI 趨勢（工作中、會議中的成員不參加）<br><b>藍色實線</b>：直屬上下級（箭頭指向下級）｜<b>橘色虛線</b>：平行、稽核、確認（PA 與 CoS 平行；特殊小組金融性產出交 IA 稽核；IA 報告由 PA 審核；CoS 協調、經 PA 同意由 Fly 支援公司任務）<br>依《AI 團隊架構協議 ' + PROTOCOL + '》';
+  if (lg) lg.innerHTML = '藍天綠地 AI 科技開放式辦公：<b>中央走道</b> 直通後牆嵌入式全員看板，盡頭是 <b>總經理指揮台</b>（Louis 最後來訊時間，一小時內有來訊即發光）<br>辦公區分為三區，工位皆朝向後牆全員即時看板：<b>CoS／PA 區</b>在指揮台前走道兩側；走道左側 <b>特殊小組區</b>（Admin、Kobe、Fly、IA）；走道右側 <b>公司小組區</b>（CTO、CPO、CLO、FP&amp;A）<br>兩側玻璃會議室（左＝私人線、右＝公司線）・機房・專注艙・咖啡吧・休息區<br><b>可愛版 Louis</b> 會主動找休息中的成員打招呼；休息中的成員也會在咖啡吧、休息區一起喝咖啡聊 AI 趨勢（工作中、會議中的成員不參加）<br><b>藍色實線</b>：直屬上下級（箭頭指向下級）｜<b>橘色虛線</b>：平行、稽核、確認（PA 與 CoS 平行；特殊小組金融性產出交 IA 稽核；IA 報告由 PA 審核；CoS 協調、經 PA 同意由 Fly 支援公司任務）<br>依《AI 團隊架構協議 ' + PROTOCOL + '》';
   const wrap = $('#building-wrap');
   if (wrap && !$('.org-key')) { const k = document.createElement('div'); k.className = 'org-key'; k.innerHTML = '<b>組織架構</b><span><i class="k-sol"></i>實線＝直屬上下級</span><span><i class="k-dsh"></i>虛線＝平行、稽核、確認</span><span>協議 ' + PROTOCOL + '</span>'; wrap.appendChild(k); }
   const bw = $('#building'); if (bw) bw.setAttribute('aria-label', '三維 AI 科技公司辦公區總覽');
@@ -662,11 +662,15 @@ async function initBuilding() {
       const metal = M(0x9aa6b8, { metalness: 0.7, roughness: 0.3 });
       const blink = [], spin = [];
       let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      // 兩側工位朝向後牆全員即時看板（指揮室排列）：左＝個人側一列、右＝公司側一列，人、椅與螢幕朝向看板；座標與座序不變，主管（PA、CoS）最靠近總經理指揮台
-      const PI = Math.PI, DX = 3.45, RZ = [-2.9, -0.95, 1.0, 2.95, 4.9];
+      // 辦公區分三區，工位皆朝向後牆全員即時看板：指揮台前兩側為 CoS／PA 區；左側為特殊小組區（Admin、Kobe、Fly、IA）；右側為公司小組區（CTO、CPO、CLO、FP&A）
+      const PI = Math.PI, DX = 3.45;
+      const RZ_LEAD = -2.85;
+      const RZ_SP = [0.35, 2.25, 4.15, 6.05]; // Admin、Kobe、Fly、IA（由看板往入口）
+      const RZ_CO = [0.35, 2.25, 4.15, 6.05]; // CTO、CPO、CLO、FP&A
       const SEATS = {
-        pa: { x: -DX, z: RZ[0], yaw: PI }, admin: { x: -DX, z: RZ[1], yaw: PI }, kobe: { x: -DX, z: RZ[2], yaw: PI }, fly: { x: -DX, z: RZ[3], yaw: PI }, ia: { x: -DX, z: RZ[4], yaw: PI },
-        cos: { x: DX, z: RZ[0], yaw: PI }, cto: { x: DX, z: RZ[1], yaw: PI }, cpo: { x: DX, z: RZ[2], yaw: PI }, clo: { x: DX, z: RZ[3], yaw: PI }, fpa: { x: DX, z: RZ[4], yaw: PI },
+        pa: { x: -DX, z: RZ_LEAD, yaw: PI }, cos: { x: DX, z: RZ_LEAD, yaw: PI },
+        admin: { x: -DX, z: RZ_SP[0], yaw: PI }, kobe: { x: -DX, z: RZ_SP[1], yaw: PI }, fly: { x: -DX, z: RZ_SP[2], yaw: PI }, ia: { x: -DX, z: RZ_SP[3], yaw: PI },
+        cto: { x: DX, z: RZ_CO[0], yaw: PI }, cpo: { x: DX, z: RZ_CO[1], yaw: PI }, clo: { x: DX, z: RZ_CO[2], yaw: PI }, fpa: { x: DX, z: RZ_CO[3], yaw: PI },
       };
       const CORE = { x: 0, z: -5.3 };                      // 總經理指揮台：走道盡頭、看板正前方（位置不變）
       // 寬闊島嶼規劃：地坪約 32.0×29.5（寬深各放大約 39%／38%）；各區維持 4.60×3.80，以 1.5 以上間距分開，不共牆
@@ -679,7 +683,10 @@ async function initBuilding() {
       const BOOTH_Z0 = -3.40, BOOTH_Z1 = BOOTH_Z0 + RD;     // 公司側專注艙（中段）-3.40 .. 0.40
       const MEET_R_Z0 = 1.90, MEET_R_Z1 = MEET_R_Z0 + RD;   // 公司側會議室（中段靠入口）1.90 .. 5.70
       const FRONT_Z0 = 10.50, FRONT_Z1 = FRONT_Z0 + RD;     // 咖啡吧／休息區（入口端）10.50 .. 14.30
-      const WX0 = 2.70, WX1 = 6.20, WZ0 = -4.10, WZ1 = 5.60; // 工位獨立島 3.50×9.70；與主走道隔 1.50 次走道
+      const WX0 = 2.70, WX1 = 6.20;                          // 工位島左右緣，與主走道隔 1.50 次走道
+      const Z1Z0 = -4.15, Z1Z1 = -1.90;                       // CoS／PA 區地坪（指揮台前、左右各一墊）
+      const ZTZ0 = -0.70, ZTZ1 = 6.90;                        // 特殊小組區／公司小組區地坪（中間留 1.20 橫向步道）
+      const WZ0 = Z1Z0, WZ1 = ZTZ1;                           // 辦公區整體進深（次走道範圍）
       const ROOMX = (RX0 + RX1) / 2, FRONTZ = (FRONT_Z0 + FRONT_Z1) / 2;
       const MEET_LZ = (MEET_L_Z0 + MEET_L_Z1) / 2, MEET_RZ = (MEET_R_Z0 + MEET_R_Z1) / 2;
       const BOOTHZ = (BOOTH_Z0 + BOOTH_Z1) / 2, REARZ = (SVZ0 + SVZ1) / 2, SVCX = (SVX0 + SVX1) / 2;
@@ -728,12 +735,16 @@ async function initBuilding() {
           for (let x = x0; x <= x1 + 0.01; x += step * 1.6) { c.beginPath(); c.moveTo(X(x), Y(z0)); c.lineTo(X(x), Y(z1)); c.stroke(); }
         };
         const strip = (x0, z0, x1, z1, col = '#f3efe6', joint = 'rgba(170,160,140,.4)', step = 0.9) => stone(x0, z0, x1, z1, col, joint, step);
-        // 工作島：兩種綠色草坪，白色收邊；與主走道之間的次走道用較淺的綠
-        grass(-2.70, WZ0, -AISLE, WZ1, '#b7e39a', ['#a8db8c', '#c3eba6', '#9cd483'], 5000);
-        grass(AISLE, WZ0, 2.70, WZ1, '#b7e39a', ['#a8db8c', '#c3eba6', '#9cd483'], 5000);
-        grass(-WX1, WZ0, -WX0, WZ1, '#a3db84', ['#98d379', '#aee38f', '#8fcb70'], 16000);
-        grass(WX0, WZ0, WX1, WZ1, '#6fbf7c', ['#64b471', '#7aca87', '#5aa968'], 16000);
-        c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5; c.strokeRect(X(-WX1), Y(WZ0), X(-WX0) - X(-WX1), Y(WZ1) - Y(WZ0)); c.strokeRect(X(WX0), Y(WZ0), X(WX1) - X(WX0), Y(WZ1) - Y(WZ0));
+        // 三區辦公地坪：次走道淺綠；CoS／PA 區淺金綠（左右各一墊，同一區）；特殊小組區偏藍綠；公司小組區較深綠；區間留石板橫向步道
+        grass(-WX0, WZ0, -AISLE, WZ1, '#b7e39a', ['#a8db8c', '#c3eba6', '#9cd483'], 5000);
+        grass(AISLE, WZ0, WX0, WZ1, '#b7e39a', ['#a8db8c', '#c3eba6', '#9cd483'], 5000);
+        grass(-WX1, Z1Z0, -WX0, Z1Z1, '#d4e39a', ['#c7d88a', '#e0eeb0', '#bbd07c'], 7000);
+        grass(WX0, Z1Z0, WX1, Z1Z1, '#d4e39a', ['#c7d88a', '#e0eeb0', '#bbd07c'], 7000);
+        grass(-WX1, ZTZ0, -WX0, ZTZ1, '#8ed9b0', ['#7ecfa3', '#a3e4c0', '#6fc496'], 14000);
+        grass(WX0, ZTZ0, WX1, ZTZ1, '#5fb872', ['#54ad68', '#70c483', '#4ea15f'], 14000);
+        const ring = (x0, z0, x1, z1, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.strokeRect(X(x0), Y(z0), X(x1) - X(x0), Y(z1) - Y(z0)); };
+        ring(-WX1, Z1Z0, -WX0, Z1Z1, 'rgba(196,164,64,.95)', 6); ring(WX0, Z1Z0, WX1, Z1Z1, 'rgba(196,164,64,.95)', 6);
+        ring(-WX1, ZTZ0, -WX0, ZTZ1, 'rgba(255,255,255,.95)', 5); ring(WX0, ZTZ0, WX1, ZTZ1, 'rgba(255,255,255,.95)', 5);
         // 看板前石板廣場、中央主走道（2.4 寬，直通入口）、入口放大石板、通往各島的步道
         stone(-5.0, -9.25, 5.0, -4.25, '#ece8df', 'rgba(170,160,140,.35)', 1.2);
         stone(-AISLE, -4.25, AISLE, 15.80, '#f3efe6', 'rgba(170,160,140,.4)', 1.0);
@@ -753,6 +764,8 @@ async function initBuilding() {
         strip(WX1, MEET_RZ - 0.45, RX0, MEET_RZ + 0.45);                        // 工位島 → 公司側會議室
         strip(-RX0, FRONTZ - 0.45, -AISLE, FRONTZ + 0.45);                      // 主走道 → 咖啡吧
         strip(AISLE, FRONTZ - 0.45, RX0, FRONTZ + 0.45);                        // 主走道 → 休息區
+        strip(-WX1, Z1Z1, -AISLE, ZTZ0);                                        // CoS／PA 區 → 特殊小組區（橫向步道）
+        strip(AISLE, Z1Z1, WX1, ZTZ0);                                          // CoS／PA 區 → 公司小組區（橫向步道）
         c.fillStyle = 'rgba(110,140,170,.22)'; for (let z = -4; z < 15.6; z += 1.4) { c.beginPath(); c.moveTo(X(-0.55), Y(z + 0.55)); c.lineTo(X(0), Y(z)); c.lineTo(X(0.55), Y(z + 0.55)); c.lineTo(X(0.55), Y(z + 0.85)); c.lineTo(X(0), Y(z + 0.3)); c.lineTo(X(-0.55), Y(z + 0.85)); c.closePath(); c.fill(); }
         const trace = (pts, col, w) => {
           c.lineJoin = 'miter'; c.lineCap = 'square';
@@ -770,7 +783,7 @@ async function initBuilding() {
           const inSide = inPad(x, z, -RX1, -RX0, MEET_L_Z0, MEET_L_Z1) || inPad(x, z, -RX1, -RX0, FRONT_Z0, FRONT_Z1)
             || inPad(x, z, SVX0, SVX1, SVZ0, SVZ1)
             || inPad(x, z, RX0, RX1, BOOTH_Z0, BOOTH_Z1) || inPad(x, z, RX0, RX1, MEET_R_Z0, MEET_R_Z1) || inPad(x, z, RX0, RX1, FRONT_Z0, FRONT_Z1);
-          if ((Math.abs(x) < 5.2 && z < -4.15) || Math.abs(x) < AISLE + 0.55 || (Math.abs(x) >= WX0 - 0.2 && Math.abs(x) <= WX1 + 0.2 && z >= WZ0 - 0.2 && z <= WZ1 + 0.2) || inSide) continue;
+          if ((Math.abs(x) < 5.2 && z < -4.15) || Math.abs(x) < AISLE + 0.55 || (Math.abs(x) >= AISLE - 0.2 && Math.abs(x) <= WX1 + 0.2 && z >= WZ0 - 0.2 && z <= WZ1 + 0.2) || inSide) continue;
           const pts = [[x, z]];
           for (let k = 0; k < 3; k++) { const d = 0.5 + rnd() * 1.4; if (k % 2) x += (rnd() < 0.5 ? -d : d); else z += (rnd() < 0.5 ? -d : d); pts.push([x, z]); }
           trace(pts, 'rgba(255,255,255,A)', 1.2);
@@ -779,8 +792,10 @@ async function initBuilding() {
         c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
         const label = (t, x, z, size, col) => { c.font = `bold ${Math.round(U * size)}px ${SANS}`; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = U * size * 0.16; c.strokeText(t, X(x), Y(z)); c.fillStyle = col; c.fillText(t, X(x), Y(z)); };
         label('入口', 0, 16.55, 0.58, '#1d4a2e');
-        label('私人線', -4.40, 7.45, 0.62, '#1f5f99'); label('公司線', 4.40, 7.45, 0.62, '#1d6b3c');
-        label('PA・Admin・Kobe・Fly・IA', -4.40, 8.10, 0.26, '#2c4a66'); label('CoS・CTO・CPO・CLO・FP&A', 4.40, 8.10, 0.26, '#2c4a66');
+        label('特殊小組', -4.45, 7.55, 0.42, '#1f5f99'); label('公司小組', 4.45, 7.55, 0.42, '#1d6b3c');
+        label('Admin・Kobe・Fly・IA', -4.45, 8.15, 0.26, '#2c4a66'); label('CTO・CPO・CLO・FP&A', 4.45, 8.15, 0.26, '#2c4a66');
+        label('CoS／PA 區', -5.20, -3.50, 0.34, '#4a5a18'); label('CoS／PA 區', 5.20, -3.50, 0.34, '#4a5a18');
+        label('特殊小組區', -5.20, 3.15, 0.36, '#1f5f99'); label('公司小組區', 5.20, 3.15, 0.36, '#1d6b3c');
         // 組織架構線：畫在略高於地面的透明層；工位改朝看板後，幹線改走椅背外側（遠離看板一側），避免穿過螢幕或坐著的人
         const ov = document.createElement('canvas'); ov.width = ov.height = S;
         const o = ov.getContext('2d');
@@ -797,24 +812,27 @@ async function initBuilding() {
         const tag = (t, x, z, col) => { o.font = `bold ${Math.round(U * 0.3)}px ${SANS}`; o.strokeStyle = 'rgba(255,255,255,.95)'; o.lineWidth = U * 0.07; o.strokeText(t, X(x), Y(z)); o.fillStyle = col; o.fillText(t, X(x), Y(z)); };
         // 次走道內側／椅背外側／直屬幹線／審核外側；CH＝椅背方向（遠離看板、朝入口）
         const IN = DX - 1.20, SIDE = DX + 1.10, TR = DX + 1.80, TR2 = DX + 2.70, CH = 0.50; // 2.25／4.55／5.25／6.15
+        const GAPZ = (Z1Z1 + ZTZ0) / 2; // 區間橫向步道中線，幹線由此過，不穿過看板螢幕
+        // Louis → PA／CoS：自指揮台兩端沿次走道走到主管桌內側，不穿過螢幕
         for (const sg of [-1, 1]) {
-          // Louis → PA／CoS：自指揮台兩端沿次走道走到主管桌內側，不穿過螢幕
-          org([[sg * 1.5, CORE.z], [sg * IN, CORE.z], [sg * IN, RZ[0] + CH], [sg * (DX - 0.95), RZ[0] + CH]], SOL, false, true);
-          // 主管 → 下級：椅背外側幹線（遠離看板一側），分支箭頭指向各下級椅側
-          const subs = sg < 0 ? RZ.slice(1, 4) : RZ.slice(1, 5);
-          org([[sg * SIDE, RZ[0] + CH], [sg * TR, RZ[0] + CH], [sg * TR, subs[subs.length - 1] + CH]], SOL, false, false);
-          for (const z of subs) org([[sg * TR, z + CH], [sg * SIDE, z + CH]], SOL, false, true);
+          org([[sg * 1.5, CORE.z], [sg * IN, CORE.z], [sg * IN, RZ_LEAD + CH], [sg * (DX - 0.95), RZ_LEAD + CH]], SOL, false, true);
         }
+        // PA → Admin／Kobe／Fly（外側幹線經橫向步道進入特殊小組區；IA 不是 PA 的下級）
+        org([[-SIDE, RZ_LEAD + CH], [-TR, RZ_LEAD + CH], [-TR, GAPZ], [-TR, RZ_SP[2] + CH]], SOL, false, false);
+        for (const z of RZ_SP.slice(0, 3)) org([[-TR, z + CH], [-SIDE, z + CH]], SOL, false, true);
+        // CoS → CTO／CPO／CLO／FP&A（外側幹線經橫向步道進入公司小組區）
+        org([[SIDE, RZ_LEAD + CH], [TR, RZ_LEAD + CH], [TR, GAPZ], [TR, RZ_CO[3] + CH]], SOL, false, false);
+        for (const z of RZ_CO) org([[TR, z + CH], [SIDE, z + CH]], SOL, false, true);
         // CoS ↔ PA 平行（跨走道，走次走道，不穿過桌子）
-        org([[-IN, RZ[0] + CH], [IN, RZ[0] + CH]], DSH, true, false); tag('平行', 0, RZ[0] + CH - 0.42, '#c25a00');
-        // 協議 2.6.6：IA 報告由 PA 審核（更外側虛線，沿椅背一側，箭頭指向 PA）；IA 不是 PA 的下級
-        org([[-SIDE, RZ[4] + CH], [-TR2, RZ[4] + CH], [-TR2, RZ[0] + CH], [-SIDE, RZ[0] + CH]], DSH, true, true);
-        // 特殊小組（Admin、Kobe、Fly）金融性產出 → IA 稽核
-        org([[-((TR + TR2) / 2), RZ[1] + CH], [-((TR + TR2) / 2), RZ[4] + CH]], DSH, true, true);
+        org([[-IN, RZ_LEAD + CH], [IN, RZ_LEAD + CH]], DSH, true, false); tag('平行', 0, RZ_LEAD + CH - 0.42, '#c25a00');
+        // 協議 2.6.6：IA 報告由 PA 審核（更外側虛線，沿椅背一側經橫向步道，箭頭指向 PA）
+        org([[-SIDE, RZ_SP[3] + CH], [-TR2, RZ_SP[3] + CH], [-TR2, RZ_LEAD + CH], [-SIDE, RZ_LEAD + CH]], DSH, true, true);
+        // 特殊小組（Admin、Kobe、Fly）金融性產出 → IA 稽核（留在特殊小組區內）
+        org([[-((TR + TR2) / 2), RZ_SP[0] + CH], [-((TR + TR2) / 2), RZ_SP[3] + CH]], DSH, true, true);
         // CoS 協調、經 PA 同意 → Fly 支援公司任務（次走道虛線，跨主走道，指向 Fly 椅側）
-        org([[IN, RZ[0] + CH], [IN, RZ[3] + CH], [-IN, RZ[3] + CH]], DSH, true, true); tag('經 PA 同意支援公司任務', 0, RZ[3] + CH - 0.55, '#c25a00');
-        o.save(); o.translate(X(-TR2 - 0.38), Y((RZ[1] + RZ[2]) / 2 + CH)); o.rotate(-Math.PI / 2); o.font = `bold ${Math.round(U * 0.3)}px ${SANS}`; o.strokeStyle = 'rgba(255,255,255,.95)'; o.lineWidth = U * 0.07; o.strokeText('IA 報告由 PA 審核', 0, 0); o.fillStyle = '#c25a00'; o.fillText('IA 報告由 PA 審核', 0, 0); o.restore();
-        tag('直屬', -(TR + 0.08), RZ[0] + CH - 0.45, SOL); tag('直屬', TR + 0.08, RZ[0] + CH - 0.45, SOL);
+        org([[IN, RZ_LEAD + CH], [IN, RZ_SP[2] + CH], [-IN, RZ_SP[2] + CH]], DSH, true, true); tag('經 PA 同意支援公司任務', 0, RZ_SP[2] + CH - 0.55, '#c25a00');
+        o.save(); o.translate(X(-TR2 - 0.38), Y((RZ_SP[0] + RZ_SP[1]) / 2 + CH)); o.rotate(-Math.PI / 2); o.font = `bold ${Math.round(U * 0.3)}px ${SANS}`; o.strokeStyle = 'rgba(255,255,255,.95)'; o.lineWidth = U * 0.07; o.strokeText('IA 報告由 PA 審核', 0, 0); o.fillStyle = '#c25a00'; o.fillText('IA 報告由 PA 審核', 0, 0); o.restore();
+        tag('直屬', -(TR + 0.08), RZ_LEAD + CH - 0.45, SOL); tag('直屬', TR + 0.08, RZ_LEAD + CH - 0.45, SOL);
         const tex = canvasTex(cv);
         const fl = new THREE.Mesh(new THREE.PlaneGeometry(FW, FD), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.14, roughness: 0.92, metalness: 0 }));
         flat(fl, T0 + 0.001); fl.position.z = FLZ; scene.add(fl);
