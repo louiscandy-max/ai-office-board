@@ -526,7 +526,12 @@ setInterval(() => { if (pass && people) { render(); setUpdated(lastDataIso); } }
 const CZ = 0.2;          // 圓心 z
 const RING_R = 5.7;      // 工位所在圓半徑
 const PLAT_R = 7.6;      // 圓形平台半徑
-const SEAT_DEG = { ia: -28, pa: -62, admin: -98, kobe: -131, fly: -163, clo: 28, cos: 62, cto: 98, cpo: 131, fpa: 163 };
+// 十席沿同一圓環均分（間隔 36°），左右對稱於穿過主位的前後軸；左私人線、右公司線。PA／CoS 最靠近前方（0°，面向入口），再向外排至後方看板。
+const SEAT_STEP = 36, SEAT_OFF = 18;
+const SEAT_DEG = {
+  pa: -SEAT_OFF, ia: -(SEAT_OFF + SEAT_STEP), kobe: -(SEAT_OFF + 2 * SEAT_STEP), fly: -(SEAT_OFF + 3 * SEAT_STEP), admin: -(SEAT_OFF + 4 * SEAT_STEP),
+  cos:  SEAT_OFF, clo:   SEAT_OFF + SEAT_STEP,  fpa:    SEAT_OFF + 2 * SEAT_STEP,  cpo:   SEAT_OFF + 3 * SEAT_STEP,  cto:    SEAT_OFF + 4 * SEAT_STEP,
+};
 const TAG = {
   louis: ['Louis', '總經理'], pa: ['PA', '私人線主要 Bot'], cos: ['CoS', '幕僚長'], clo: ['CLO', '合約'], cto: ['CTO', '規格與數量'],
   cpo: ['CPO', '報價與成本'], fpa: ['FP&A', '資金與公司利益'], ia: ['IA', '投資與金融稽核'], admin: ['Admin', '系統維護'], kobe: ['Kobe', '私人優先'], fly: ['Fly', '公司任務為主'],
