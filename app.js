@@ -1288,69 +1288,139 @@ async function initBuilding() {
       spr.renderOrder = 10;
       return { cv, tex, spr };
     }
-    function makeAvatar(gender, outfit, accent, light) {
+    // 人物外觀（依職業著裝；寫實成人比例：約 6.5 頭身、腿長約身高 47%、手垂下指尖在大腿中段；男女身高差約 12 公分）
+    // hs＝身高倍率（相對於 DS）；服裝欄位：jacket 外套／上衣、shirt 內搭、bottom 下身、skirt 是否裙裝、tie 領帶、vest 反光背心、hood 連帽衣、polo 領口、glasses 眼鏡、hair 髮型
+    const PROFILE = {
+      louis: { g: 'm', hs: 1.05, jacket: 0x1f2f55, shirt: 0xf7f9fc, bottom: 0x1f2f55, tie: 0x7a1f2b, hair: 'short', hairC: 0x1c1a19, suit: true },
+      pa:    { g: 'f', hs: 0.98, jacket: 0x3f4656, shirt: 0xf4f1ec, bottom: 0x3f4656, tie: 0x5f9e8a, hair: 'bun', hairC: 0x1d1916, suit: true, scarf: true },
+      ia:    { g: 'f', hs: 0.98, jacket: 0x1c2742, shirt: 0xffffff, bottom: 0x1c2742, skirt: true, tie: 0xb5443a, hair: 'bob', hairC: 0x15120f, suit: true, glasses: true },
+      cpo:   { g: 'f', hs: 1.0, jacket: 0x5a4a3e, shirt: 0xf3e9d8, bottom: 0x5a4a3e, skirt: true, tie: 0x8a6a4a, hair: 'wave', hairC: 0x2a1f1a, suit: true },
+      fpa:   { g: 'f', hs: 0.95, jacket: 0xb9c0cb, shirt: 0xffffff, bottom: 0x2d3a52, tie: 0x9a8a3a, hair: 'pony', hairC: 0x3a2a20, suit: true },
+      cos:   { g: 'f', hs: 1.01, jacket: 0x25272d, shirt: 0xffffff, bottom: 0x25272d, skirt: true, tie: 0xb8995a, hair: 'lowbob', hairC: 0x2b1e17, suit: true },
+      clo:   { g: 'f', hs: 0.99, jacket: 0x303640, shirt: 0xffffff, bottom: 0x303640, skirt: true, tie: 0x6b7f99, hair: 'lowpony', hairC: 0x17130f, suit: true },
+      cto:   { g: 'm', hs: 1.04, jacket: 0xa9c4dc, shirt: 0xa9c4dc, bottom: 0x3b3f46, vest: 0xf26b21, hair: 'short', hairC: 0x1d1916 },
+      kobe:  { g: 'f', hs: 0.96, jacket: 0x8a3d3a, shirt: 0x8a3d3a, bottom: 0x37465e, hood: true, hair: 'bob', hairC: 0x3a2518 },
+      fly:   { g: 'f', hs: 0.96, jacket: 0xd2a93a, shirt: 0xd2a93a, bottom: 0x2f3b52, hood: true, hair: 'pony', hairC: 0x14110e, glasses: true },
+      admin: { g: 'f', hs: 0.97, jacket: 0x3f8a76, shirt: 0x3f8a76, bottom: 0x4a4f57, polo: true, hair: 'pixie', hairC: 0x18140f },
+    };
+    function makeAvatar(gender, outfit, accent, light, pid) {
+      const P = PROFILE[pid] || { g: gender, hs: gender === 'f' ? 0.97 : 1.04, jacket: outfit, shirt: 0xf7f5f0, bottom: gender === 'f' ? 0x3b3530 : outfit, tie: accent, hair: gender === 'f' ? 'long' : 'short', hairC: 0x1d1916, suit: true };
+      const f = P.g === 'f';
       const g = new THREE.Group();
       const rig = new THREE.Group(); g.add(rig);
       const skin = M(0xf0d4b6, { roughness: 0.6 });
-      const hairMat = M(0x1d1916, { roughness: 0.75, side: THREE.DoubleSide });
-      const cloth = M(outfit, { roughness: 0.75 });
-      const accentMat = M(accent, { roughness: 0.4, metalness: 0.2 });
-      const legMat = gender === 'f' ? M(light ? 0x4a423c : 0x3b3530) : cloth;
-      const shoeMat = M(light ? 0x6a5f55 : 0x151413);
+      const hairMat = M(P.hairC, { roughness: 0.75, side: THREE.DoubleSide });
+      const cloth = M(P.jacket, { roughness: 0.75 });
+      const shirtM = M(P.shirt, { roughness: 0.7 });
+      const accentMat = M(P.tie || accent, { roughness: 0.4, metalness: 0.2 });
+      const botM = M(P.bottom, { roughness: 0.75 });
+      const legMat = P.skirt ? M(0xd9b99a, { roughness: 0.55 }) : botM; // 裙裝：膚色絲襪；褲裝：同下身色
+      const shoeMat = M(f ? 0x241f1c : 0x16120f);
       const hip = new THREE.Group(); hip.position.y = 0.72; rig.add(hip);
       const legs = [];
-      for (const sx of [-0.085, 0.085]) {
-        const thigh = new THREE.Group(); thigh.position.x = sx; hip.add(thigh);
-        const tw = gender === 'f' ? 0.085 : 0.115;
+      for (const sx of [-1, 1]) {
+        const thigh = new THREE.Group(); thigh.position.x = sx * (f ? 0.075 : 0.085); hip.add(thigh);
+        const tw = f ? 0.08 : 0.105;
         box(tw, 0.38, tw + 0.01, legMat, 0, -0.19, 0, thigh);
         const knee = new THREE.Group(); knee.position.y = -0.38; thigh.add(knee);
-        box(tw - 0.01, 0.32, tw, legMat, 0, -0.16, 0, knee);
-        box(0.1, 0.05, 0.19, shoeMat, 0, -0.33, 0.035, knee);
+        box(tw - 0.012, 0.32, tw, legMat, 0, -0.16, 0, knee);
+        box(0.088, 0.05, f ? 0.2 : 0.23, shoeMat, 0, -0.335, 0.045, knee);
         legs.push({ thigh, knee });
       }
       const upper = new THREE.Group(); hip.add(upper);
-      const torso = new THREE.Mesh(gender === 'f' ? new THREE.CylinderGeometry(0.145, 0.17, 0.5, 18) : new THREE.CylinderGeometry(0.19, 0.18, 0.52, 18), cloth);
+      const tR = f ? [0.118, 0.135] : [0.165, 0.158];
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(tR[0], tR[1], 0.5, 18), cloth);
       torso.position.y = 0.26; upper.add(torso);
-      // 腰帶（點綴色）
-      const belt = new THREE.Mesh(new THREE.TorusGeometry(gender === 'f' ? 0.165 : 0.183, 0.022, 6, 24), accentMat); belt.rotation.x = Math.PI / 2; belt.position.y = 0.04; upper.add(belt);
+      // 肩線
+      const shW = f ? 0.285 : 0.385; box(shW, 0.075, f ? 0.15 : 0.19, cloth, 0, 0.485, 0, upper);
+      // 腰帶（點綴色；西裝與背心不外露）
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(f ? 0.138 : 0.162, 0.016, 6, 24), P.suit ? M(0x1a1a1a) : botM); belt.rotation.x = Math.PI / 2; belt.position.y = 0.03; upper.add(belt);
       let skirt = null, lap = null;
-      if (gender === 'f') {
-        skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.33, 0.44, 22, 1, true), M(outfit, { roughness: 0.75, side: THREE.DoubleSide }));
-        skirt.position.y = -0.2; hip.add(skirt);
-        lap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.09, 0.44), M(outfit, { roughness: 0.75 })); lap.position.set(0, -0.02, 0.17); lap.visible = false; hip.add(lap);
-        const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.12, 22, 1, true), M(outfit, { roughness: 0.75, side: THREE.DoubleSide })); hem.position.y = -0.03; hip.add(hem);
-      } else {
-        box(0.16, 0.2, 0.02, M(0xf7f5f0), 0, 0.42, 0.172, upper);
-        box(0.045, 0.3, 0.02, accentMat, 0, 0.3, 0.19, upper);
-        box(0.06, 0.05, 0.022, accentMat, 0, 0.45, 0.188, upper);
+      const skirtM = () => M(P.bottom, { roughness: 0.75, side: THREE.DoubleSide });
+      if (P.skirt) {
+        // 及膝窄裙
+        skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.178, 0.36, 22, 1, true), skirtM());
+        skirt.position.y = -0.17; hip.add(skirt);
+        lap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.42), M(P.bottom, { roughness: 0.75 })); lap.position.set(0, -0.02, 0.17); lap.visible = false; hip.add(lap);
       }
-      cyl(0.05, 0.055, 0.08, skin, 0, 0.55, 0, upper, 10);
-      const head = new THREE.Group(); head.position.y = 0.72; upper.add(head);
-      const face = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), skin); face.scale.set(1, 1.08, 1); head.add(face);
-      for (const ex of [-0.055, 0.055]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), M(0x111111)); e.position.set(ex, 0.015, 0.145); head.add(e); }
-      if (gender === 'f') {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.172, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat); cap.position.y = 0.012; head.add(cap);
-        const back = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.5, 20, 1, true, Math.PI * 0.42, Math.PI * 1.16), hairMat);
-        back.position.y = -0.2; head.add(back);
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 8, Math.PI * 0.42, Math.PI * 1.16, Math.PI * 0.5, Math.PI * 0.5), hairMat); tip.scale.set(1, 0.35, 1); tip.position.y = -0.45; head.add(tip);
-      } else {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.167, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.4), hairMat); cap.position.y = 0.02; head.add(cap);
-        const nape = new THREE.Mesh(new THREE.SphereGeometry(0.163, 16, 10, Math.PI * 0.6, Math.PI * 0.8, Math.PI * 0.35, Math.PI * 0.25), hairMat); head.add(nape);
+      // 外套下襬（西裝／上衣長度蓋過臀部）
+      const hemH = P.suit ? 0.16 : (P.hood ? 0.12 : 0.08);
+      const hem = new THREE.Mesh(new THREE.CylinderGeometry(tR[1] + 0.003, tR[1] + (f ? 0.03 : 0.02), hemH, 22, 1, true), M(P.jacket, { roughness: 0.75, side: THREE.DoubleSide })); hem.position.y = -0.0 - hemH / 2 + 0.04; hip.add(hem);
+      const fz = f ? 0.122 : 0.168; // 前胸表面 z
+      // 內搭襯衫 V 領
+      if (P.suit) {
+        box(f ? 0.085 : 0.11, 0.2, 0.02, shirtM, 0, 0.4, fz - 0.002, upper);
+        for (const sx of [-1, 1]) { const lp = box(0.05, 0.24, 0.02, M(P.jacket, { roughness: 0.6 }), sx * (f ? 0.055 : 0.07), 0.38, fz + 0.008, upper); lp.rotation.z = sx * 0.22; }
+        // 西裝鈕釦
+        for (const yy of [0.17, 0.27]) cyl(0.011, 0.011, 0.008, M(0x15151a), 0, yy, fz + 0.012, upper, 8).rotation.x = Math.PI / 2;
+        if (!f) { box(0.045, 0.3, 0.012, accentMat, 0, 0.32, fz + 0.012, upper); box(0.06, 0.05, 0.014, accentMat, 0, 0.465, fz + 0.01, upper); }
+        else if (P.scarf) { const sc = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 16), accentMat); sc.rotation.x = Math.PI / 2; sc.position.y = 0.5; upper.add(sc); }
+        else { box(0.03, 0.03, 0.012, accentMat, 0.06, 0.34, fz + 0.016, upper); } // 胸針／領針點綴
       }
+      if (P.vest) {
+        // 反光背心（橘）＋銀色反光條，內為淺藍襯衫
+        const vest = new THREE.Mesh(new THREE.CylinderGeometry(tR[0] + 0.012, tR[1] + 0.012, 0.4, 18), M(P.vest, { roughness: 0.6 })); vest.position.y = 0.26; upper.add(vest);
+        for (const yy of [0.12, 0.3]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(tR[0] + 0.0135 + (0.3 - yy) * -0.01, tR[1] + 0.0135, 0.035, 18), M(0xe8ecef, { roughness: 0.3, metalness: 0.4 })); st.position.y = yy; upper.add(st); }
+        box(0.012, 0.4, 0.012, M(0xc9511a), 0, 0.26, fz + 0.015, upper);
+        box(0.07, 0.05, 0.1, shirtM, 0, 0.5, fz - 0.06, upper); // 襯衫領
+        // 工程師識別證（掛繩）
+        box(0.014, 0.22, 0.012, M(0x2f6fae), 0, 0.4, fz + 0.02, upper); box(0.06, 0.08, 0.01, M(0xffffff), 0, 0.27, fz + 0.026, upper);
+      }
+      if (P.hood) {
+        // 連帽衛衣：帽兜、前口袋、抽繩
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), cloth); hood.scale.set(1.15, 0.7, 0.9); hood.position.set(0, 0.55, -0.1); upper.add(hood);
+        box(0.2, 0.1, 0.02, M(P.jacket, { roughness: 0.9 }), 0, 0.1, fz + 0.012, upper);
+        for (const sx of [-1, 1]) cyl(0.006, 0.006, 0.14, M(0xf1ece0), sx * 0.03, 0.4, fz + 0.012, upper, 6);
+      }
+      if (P.polo) {
+        // Polo 衫：翻領與釦子；腰間掛識別證
+        for (const sx of [-1, 1]) { const cl = box(0.07, 0.05, 0.03, cloth, sx * 0.045, 0.505, fz - 0.01, upper); cl.rotation.z = sx * -0.5; }
+        box(0.02, 0.14, 0.012, M(0xdfe9e4), 0, 0.42, fz + 0.01, upper);
+        box(0.055, 0.07, 0.01, M(0xffffff), 0.1, 0.12, fz + 0.01, upper);
+      }
+      cyl(0.04, 0.046, 0.1, skin, 0, 0.555, 0, upper, 10);
+      const head = new THREE.Group(); head.position.y = 0.68; upper.add(head);
+      const HR = 0.112;
+      const face = new THREE.Mesh(new THREE.SphereGeometry(HR, 20, 16), skin); face.scale.set(0.93, 1.12, 1.0); head.add(face);
+      for (const ex of [-0.04, 0.04]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M(0x111111)); e.position.set(ex, 0.012, 0.103); head.add(e); }
+      box(0.026, 0.006, 0.006, M(f ? 0xb5605a : 0xa0605a), 0, -0.048, 0.104, head);
+      if (P.glasses) {
+        for (const ex of [-0.04, 0.04]) { const gl = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0035, 6, 14), M(0x20242b)); gl.position.set(ex, 0.012, 0.108); head.add(gl); }
+        box(0.02, 0.004, 0.004, M(0x20242b), 0, 0.016, 0.11, head);
+      }
+      // 髮型
+      const capH = (r = 0.122, a = 0.42) => { const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14, 0, Math.PI * 2, 0, Math.PI * a), hairMat); cap.scale.set(0.95, 1.1, 1.02); cap.position.y = 0.008; head.add(cap); return cap; };
+      const backH = (len, y0, rt = 0.125, rb = 0.145, ang = 1.16) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, len, 20, 1, true, Math.PI * (1 - ang / 2) - Math.PI * 0.0, Math.PI * ang), hairMat); b.position.y = y0; head.add(b); return b; };
+      if (!f) { capH(0.118, 0.42); const nape = new THREE.Mesh(new THREE.SphereGeometry(0.116, 16, 10, Math.PI * 0.6, Math.PI * 0.8, Math.PI * 0.35, Math.PI * 0.25), hairMat); head.add(nape); }
+      else if (P.hair === 'bob') { capH(); backH(0.15, -0.045); }
+      else if (P.hair === 'lowbob') { capH(); backH(0.2, -0.07); }
+      else if (P.hair === 'wave') { capH(); backH(0.3, -0.11, 0.126, 0.15, 1.3); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 8, Math.PI * 0.35, Math.PI * 1.3, Math.PI * 0.5, Math.PI * 0.5), hairMat); tip.scale.set(1, 0.3, 1); tip.position.y = -0.255; head.add(tip); }
+      else if (P.hair === 'pixie') { capH(0.12, 0.4); }
+      else if (P.hair === 'bun') { capH(); backH(0.1, -0.02, 0.122, 0.128, 1.0); const bun = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), hairMat); bun.position.set(0, 0.075, -0.115); head.add(bun); }
+      else if (P.hair === 'pony' || P.hair === 'lowpony') {
+        capH(); backH(0.08, 0.0, 0.122, 0.126, 0.9);
+        const low = P.hair === 'lowpony', py = low ? -0.055 : 0.05;
+        const tailG = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.016, 0.26, 10), hairMat); tailG.position.set(0, py - 0.12, -0.13); tailG.rotation.x = low ? 0.1 : -0.25; head.add(tailG);
+        cyl(0.034, 0.034, 0.02, accentMat, 0, py + 0.005, -0.122, head, 8);
+      }
+      else { capH(); backH(0.34, -0.12, 0.126, 0.15, 1.16); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 8, Math.PI * 0.42, Math.PI * 1.16, Math.PI * 0.5, Math.PI * 0.5), hairMat); tip.scale.set(1, 0.32, 1); tip.position.y = -0.285; head.add(tip); }
       const arms = [];
+      const sleeveM = P.vest ? shirtM : cloth;
       for (const sx of [-1, 1]) {
-        const sh = new THREE.Group(); sh.position.set(sx * (gender === 'f' ? 0.19 : 0.235), 0.47, 0); upper.add(sh);
-        box(0.075, 0.25, 0.08, cloth, 0, -0.12, 0, sh);
-        const el2 = new THREE.Group(); el2.position.y = -0.25; sh.add(el2);
-        box(0.068, 0.22, 0.072, cloth, 0, -0.1, 0, el2);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), skin); hand.position.y = -0.23; el2.add(hand);
+        const sh = new THREE.Group(); sh.position.set(sx * (shW / 2 + 0.002), 0.485, 0); upper.add(sh);
+        const aw = f ? 0.062 : 0.078;
+        box(aw, 0.3, aw + 0.006, sleeveM, 0, -0.14, 0, sh);
+        const el2 = new THREE.Group(); el2.position.y = -0.285; sh.add(el2);
+        box(aw - 0.01, 0.27, aw - 0.004, sleeveM, 0, -0.125, 0, el2);
+        if (P.suit) box(aw - 0.004, 0.025, aw + 0.0, shirtM, 0, -0.255, 0, el2); // 襯衫袖口
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(f ? 0.032 : 0.04, 8, 6), skin); hand.position.y = -0.3; el2.add(hand);
         arms.push({ sh, el: el2 });
       }
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.06, 10), M(0xf2efe8)); cup.position.set(0, -0.27, 0.03); cup.visible = false; arms[1].el.add(cup);
-      const book = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.14), M(0x7a2e26)); book.position.set(-0.1, -0.26, 0.05); book.visible = false; arms[1].el.add(book);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.06, 10), M(0xf2efe8)); cup.position.set(0, -0.31, 0.03); cup.visible = false; arms[1].el.add(cup);
+      const book = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.14), M(0x7a2e26)); book.position.set(-0.1, -0.3, 0.05); book.visible = false; arms[1].el.add(book);
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
       flat(shadow, 0.012); g.add(shadow);
-      return { g, rig, hip, upper, head, legs, arms, skirt, lap, cup, book, shadow, parts: [torso, face] };
+      return { g, rig, hip, upper, head, legs, arms, skirt, lap, cup, book, shadow, hs: P.hs, parts: [torso, face] };
     }
 
     const desks = [];
@@ -1391,7 +1461,7 @@ async function initBuilding() {
       for (const sx of [-0.2, 0.2]) box(0.03, 0.3, 0.03, chairMat, sx, 0.6, -0.6, g);
       outfit = yang ? 0x2e2c2a : 0xf0ebe0;
       }
-      const av = makeAvatar(f.g, outfit, f.color, !yang);
+      const av = makeAvatar(f.g, outfit, f.color, !yang, f.id);
             scene.add(av.g);
       const label = makeLabel();
       label.spr.position.set(pos.x, 2.55, pos.z); scene.add(label.spr);
@@ -1546,42 +1616,44 @@ async function initBuilding() {
     // ---------- 模板 B：可愛版 Louis（短黑髮、白襯衫＋深藍西裝外套），主動找休息中的成員互動 ----------
     const louis = !IS_B ? null : (() => {
       const g = new THREE.Group(); const rig = new THREE.Group(); g.add(rig);
-      const skin = M(0xf2d3b4, { roughness: 0.6 }), hairM = M(0x1c1a19, { roughness: 0.8 }), navy = M(0x23365c, { roughness: 0.7 });
-      const shirt = M(0xf7f9fc, { roughness: 0.7 }), pants = M(0x3a3f4a, { roughness: 0.8 }), shoe = M(0x5a3a26, { roughness: 0.6 });
-      const hip = new THREE.Group(); hip.position.y = 0.36; rig.add(hip);
+      const skin = M(0xf2d3b4, { roughness: 0.6 }), hairM = M(0x1c1a19, { roughness: 0.8 }), navy = M(0x1f2f55, { roughness: 0.7 });
+      const shirt = M(0xf7f9fc, { roughness: 0.7 }), pants = M(0x1f2f55, { roughness: 0.8 }), shoe = M(0x1a1410, { roughness: 0.5 }), tieM = M(0x7a1f2b, { roughness: 0.5 });
+      // 寫實成人比例（約 6.5 頭身、腿長約 49%）：深藍西裝、白襯衫、酒紅領帶、黑皮鞋；腿為單節（走路時整條擺動）
+      const hip = new THREE.Group(); hip.position.y = 0.82; rig.add(hip);
       const legs = [];
-      for (const sx of [-0.08, 0.08]) { const th = new THREE.Group(); th.position.x = sx; hip.add(th); box(0.11, 0.32, 0.12, pants, 0, -0.16, 0, th); box(0.12, 0.05, 0.19, shoe, 0, -0.33, 0.03, th); legs.push(th); }
+      for (const sx of [-0.085, 0.085]) { const th = new THREE.Group(); th.position.x = sx; hip.add(th); box(0.105, 0.78, 0.115, pants, 0, -0.39, 0, th); box(0.105, 0.05, 0.24, shoe, 0, -0.795, 0.05, th); legs.push(th); }
       const upper = new THREE.Group(); hip.add(upper);
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.44, 20), navy); torso.position.y = 0.2; upper.add(torso);
-      box(0.13, 0.3, 0.03, shirt, 0, 0.27, 0.185, upper);                 // 白襯衫前襟（不打領帶）
-      for (const sx of [-1, 1]) { const lp = box(0.06, 0.26, 0.02, M(0x1b2a48), sx * 0.085, 0.3, 0.19, upper); lp.rotation.z = sx * 0.25; } // 西裝翻領
-      for (const yy of [0.12, 0.2]) cyl(0.012, 0.012, 0.01, M(0xd9c48a), 0.0, yy, 0.205, upper, 8).rotation.x = Math.PI / 2;
-      const collar = box(0.18, 0.05, 0.05, shirt, 0, 0.43, 0.13, upper); collar.rotation.x = -0.3;
-      const head = new THREE.Group(); head.position.y = 0.66; upper.add(head);
-      head.add(new THREE.Mesh(new THREE.SphereGeometry(0.235, 24, 18), skin));
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.248, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM); hair.position.y = 0.02; head.add(hair);
-      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 10, Math.PI * 1.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.14), hairM); head.add(fringe);
-      const back = new THREE.Mesh(new THREE.SphereGeometry(0.244, 20, 12, Math.PI * 0.4, Math.PI * 1.2, Math.PI * 0.3, Math.PI * 0.35), hairM); head.add(back);
-      for (const ex of [-0.08, 0.08]) {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 8), M(0x111111)); e.position.set(ex, 0.0, 0.215); head.add(e);
-        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 4), M(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 })); hl.position.set(ex + 0.01, 0.012, 0.24); head.add(hl);
-        const br = box(0.08, 0.018, 0.02, hairM, ex, 0.075, 0.215, head); br.rotation.z = ex > 0 ? -0.1 : 0.1;
-        const bl = new THREE.Mesh(new THREE.CircleGeometry(0.028, 12), new THREE.MeshBasicMaterial({ color: 0xf0a0a0, transparent: true, opacity: 0.6 })); bl.position.set(ex * 1.5, -0.06, 0.2); bl.rotation.y = ex > 0 ? 0.6 : -0.6; head.add(bl);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.158, 0.54, 20), navy); torso.position.y = 0.27; upper.add(torso);
+      box(0.4, 0.08, 0.2, navy, 0, 0.5, 0, upper);                       // 肩線
+      const hemL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.172, 0.17, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f2f55, roughness: 0.7, side: THREE.DoubleSide })); hemL.position.y = -0.04; hip.add(hemL);
+      box(0.11, 0.22, 0.02, shirt, 0, 0.42, 0.162, upper);                // 白襯衫前襟
+      box(0.04, 0.32, 0.012, tieM, 0, 0.34, 0.176, upper); box(0.056, 0.05, 0.014, tieM, 0, 0.485, 0.174, upper); // 領帶
+      for (const sx of [-1, 1]) { const lp = box(0.05, 0.26, 0.02, M(0x18264a), sx * 0.07, 0.4, 0.168, upper); lp.rotation.z = sx * 0.22; } // 西裝翻領
+      for (const yy of [0.17, 0.28]) cyl(0.011, 0.011, 0.008, M(0x0f1626), 0, yy, 0.17, upper, 8).rotation.x = Math.PI / 2;
+      const collar = box(0.15, 0.04, 0.05, shirt, 0, 0.545, 0.1, upper); collar.rotation.x = -0.3;
+      cyl(0.045, 0.05, 0.1, skin, 0, 0.58, 0, upper, 10);
+      const head = new THREE.Group(); head.position.y = 0.71; upper.add(head);
+      const face = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 18), skin); face.scale.set(0.93, 1.12, 1.0); head.add(face);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM); hair.position.y = 0.02; hair.scale.set(0.97, 1.1, 1.02); head.add(hair);
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 12, Math.PI * 0.4, Math.PI * 1.2, Math.PI * 0.3, Math.PI * 0.35), hairM); back.scale.set(0.97, 1.1, 1.0); head.add(back);
+      for (const ex of [-0.04, 0.04]) {
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), M(0x111111)); e.position.set(ex, 0.012, 0.103); head.add(e);
+        const br = box(0.04, 0.007, 0.008, hairM, ex, 0.045, 0.104, head); br.rotation.z = ex > 0 ? -0.1 : 0.1;
       }
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 12, Math.PI), M(0x7a3b2e)); smile.position.set(0, -0.08, 0.222); smile.rotation.z = Math.PI; head.add(smile);
+      box(0.028, 0.006, 0.006, M(0x9a5a50), 0, -0.05, 0.104, head);
       const arms = [];
       for (const sx of [-1, 1]) {
-        const sh = new THREE.Group(); sh.position.set(sx * 0.215, 0.38, 0); upper.add(sh);
-        cyl(0.05, 0.055, 0.2, navy, 0, -0.1, 0, sh, 12);
-        const el2 = new THREE.Group(); el2.position.y = -0.2; sh.add(el2);
-        cyl(0.05, 0.05, 0.13, navy, 0, -0.06, 0, el2, 12);
-        cyl(0.052, 0.052, 0.025, shirt, 0, -0.13, 0, el2, 12);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), skin); hand.position.y = -0.17; el2.add(hand);
+        const sh = new THREE.Group(); sh.position.set(sx * 0.2, 0.5, 0); upper.add(sh);
+        box(0.08, 0.3, 0.085, navy, 0, -0.14, 0, sh);
+        const el2 = new THREE.Group(); el2.position.y = -0.29; sh.add(el2);
+        box(0.072, 0.27, 0.078, navy, 0, -0.125, 0, el2);
+        box(0.076, 0.025, 0.082, shirt, 0, -0.255, 0, el2);               // 襯衫袖口
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), skin); hand.position.y = -0.3; el2.add(hand);
         arms.push({ sh, el: el2 });
       }
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
       flat(shadow, 0.012); g.add(shadow);
-      g.scale.setScalar(1.3); scene.add(g);
+      g.scale.setScalar(1.2); scene.add(g);
       const tag = (() => { const cv = document.createElement('canvas'); cv.width = 360; cv.height = 96; const c = cv.getContext('2d');
         c.fillStyle = 'rgba(16,40,80,0.86)'; c.beginPath(); c.roundRect(4, 4, 352, 88, 44); c.fill(); c.strokeStyle = '#38c8ff'; c.lineWidth = 4; c.stroke();
         c.fillStyle = '#eaf4ff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold 54px ${SANS}`; c.fillText('Louis', 180, 50);
@@ -1816,7 +1888,7 @@ async function initBuilding() {
         }
         // 姿勢
         const kL = a.kind === 'louis';
-        a.hip.position.y = kL ? 0.36 : 0.34; a.upper.rotation.set(0, 0, 0); a.head.rotation.set(0, 0, 0); a.rig.rotation.set(0, 0, 0);
+        a.hip.position.y = kL ? 0.82 : 0.34; a.upper.rotation.set(0, 0, 0); a.head.rotation.set(0, 0, 0); a.rig.rotation.set(0, 0, 0);
         for (const L of a.legs) L.rotation.set(0, 0, 0);
         for (const A of a.arms) { A.sh.rotation.set(0, 0, 0); A.el.rotation.set(0, 0, 0); }
         if (moving) {
@@ -1850,8 +1922,8 @@ async function initBuilding() {
         }
         const y = IS_B ? TOP : rad(mst) < PLAT_R ? TOP : 0;
         a.g.position.set(mst.x, y, mst.z); a.g.rotation.y = mst.yaw;
-        a.tag.position.set(mst.x, y + 1.95, mst.z);
-        a.bubble.position.set(mst.x, y + 2.6, mst.z);
+        a.tag.position.set(mst.x, y + (a.kind === 'louis' ? 2.4 : 1.95), mst.z);
+        a.bubble.position.set(mst.x, y + (a.kind === 'louis' ? 3.05 : 2.6), mst.z);
         a.bubble.visible = spritesShown && mst.state === 'greet' && mst.greetT < SAY_T;
         a.tag.visible = spritesShown && !a.bubble.visible;
         // 對方的回話泡泡（說完才出現，避免兩個泡泡疊在一起）
@@ -2127,7 +2199,7 @@ async function initBuilding() {
       if (a.skirt) { a.skirt.visible = false; a.lap.visible = true; }
     }
     function poseAvatar(d, sec) {
-      const a = d.av, k = DS * (d.lead ? 1.06 : 1), ph = d.phase;
+      const a = d.av, k = DS * (a.hs || 1), ph = d.phase;
       a.cup.visible = a.book.visible = false;
       a.hip.position.y = 0.72; a.upper.rotation.set(0, 0, 0); a.head.rotation.set(0, 0, 0);
       for (const L of a.legs) { L.thigh.rotation.set(0, 0, 0); L.knee.rotation.set(0, 0, 0); }
@@ -2138,7 +2210,7 @@ async function initBuilding() {
       if (d.atDesk || !d.slot) {
         const s = seatWorld(d);
         a.g.position.set(s.x, TOP, s.z); a.g.rotation.y = d.yaw;
-        sit(a, 0.5 / (d.lead ? 1.06 : 1));
+        sit(a, 0.5 / (a.hs || 1));
         if (d.working) {
           for (const [i, A] of a.arms.entries()) { A.sh.rotation.x = -0.55; A.el.rotation.x = -0.95 + Math.sin(sec * 9 + ph + i * 1.7) * 0.08; }
           a.head.rotation.x = 0.12 + Math.sin(sec * 0.8 + ph) * 0.03;
