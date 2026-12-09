@@ -122,8 +122,10 @@ function parseMeetings(raw) {
   return out;
 }
 function parseLouisActive(raw) {
-  if (!raw || typeof raw !== 'object' || typeof raw.active !== 'boolean') return null;
-  const o = { active: raw.active };
+  // 2026-12-10：有可解析的 last_seen 即可（active 由 louisState 在畫面更新時依「60 分鐘內」重算）。
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.active !== 'boolean' && stampMs(raw.last_seen) == null) return null;
+  const o = { active: typeof raw.active === 'boolean' ? raw.active : null };
   if (has(raw.last_seen)) o.last_seen = String(raw.last_seen);
   if (has(raw.source)) o.source = String(raw.source);
   return o;
@@ -132,8 +134,14 @@ function meetingOf(id) {
   if (!id) return null;
   return meetings.find((m) => m.members.includes(id)) || null;
 }
+const LOUIS_ACTIVE_WINDOW_MS = 60 * 60000;
+/** 2026-12-10：一小時內有來訊與否，依 last_seen 在每次畫面更新時重算（每 60 秒重畫一次），
+ *  不再沿用資料檔寫入當下的 active；沒有可解析的 last_seen 才沿用資料的 active。 */
 function louisState() {
-  if (!people || !louisActive || typeof louisActive.active !== 'boolean') return 'unknown';
+  if (!people || !louisActive) return 'unknown';
+  const ms = stampMs(louisActive.last_seen);
+  if (ms != null) return (Date.now() - ms) <= LOUIS_ACTIVE_WINDOW_MS ? 'active' : 'idle';
+  if (typeof louisActive.active !== 'boolean') return 'unknown';
   return louisActive.active ? 'active' : 'idle';
 }
 function showProgressBar(id, p) {
@@ -360,7 +368,8 @@ function mergeAll() {
       for (const k of ['doing', 'waiting_on_louis', 'tasks', 'name']) if (k in lp) m[k] = lp[k];
       by[lp.id] = m;
     }
-    if (L.louis_active) {
+    // Louis 最後來訊：data（夜間底稿）← live（Air Telegram）← agents（PA 記錄的私人對話來訊），取 last_seen 最新者。
+    if (L.louis_active && typeof L.louis_active === 'object') {
       const cur = out.louis_active, a = stampMs(L.louis_active.last_seen), b = cur ? stampMs(cur.last_seen) : null;
       if (!cur || b == null || (a != null && a >= b)) out.louis_active = L.louis_active;
     }
